@@ -1,8 +1,11 @@
 import express from 'express'
+import requestLogger from './middleware/requestLogger.js'
 
 const app = express()
 
 const PORT = 3000
+
+app.use(requestLogger)
 
 // First Route
 app.get('/', (req, res) => {
