@@ -1,7 +1,10 @@
+import 'dotenv/config'
 import express from 'express'
 import requestLogger from './middleware/requestLogger.js'
 import taskRoutes from './routes/tasks.js'
 import healthRoutes from './routes/health.js'
+import errorHandler from './middleware/errorHandler.js'
+import pool from './config/db.js'
 
 const app = express()
 
@@ -21,6 +24,11 @@ app.get('/', (req, res) => {
 
 // Error-handling middleware
 app.use(errorHandler)
+
+pool
+  .query('SELECT NOW()')
+  .then(result => console.log(result.rows))
+  .catch(error => console.error(error.message))
 
 // Start Server
 app.listen(PORT, () => {
