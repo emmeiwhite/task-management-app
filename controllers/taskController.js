@@ -1,53 +1,75 @@
-let tasks = []
-let nextId = 1
+import pool from '../config/db.js'
 
-export const createTask = (req, res) => {
-  const task = {
-    id: nextId++,
-    title: req.body.title,
-    completed: false
+// 1. createTask
+export const createTask = async (req, res, next) => {
+  try {
+    const { title } = req.body
+
+    const result = await pool.query('INSERT INTO tasks (title) VALUES ($1) RETURNING *', [title])
+
+    res.status(201).json(result.rows[0])
+  } catch (error) {
+    next(error)
   }
-
-  tasks.push(task)
-
-  res.status(201).json(task)
 }
 
-export const getAllTasks = (req, res) => {
-  res.json(tasks)
+// 2. getAllTasks
+export const getAllTasks = async (req, res, next) => {
+  try {
+    const result = await pool.query('SELECT * FROM tasks ORDER BY id')
+
+    res.json(result.rows)
+  } catch (error) {
+    next(error)
+  }
 }
 
-export const getSingleTask = (req, res) => {
-  const task = tasks.find(task => task.id === Number(req.params.id))
+export const getSingleTask = async (req, res, next) => {
+  try {
+    const result = await pool.query('SELECT * FROM tasks WHERE id = $1', [req.params.id])
 
-  if (!task) {
-    return res.status(404).json({ message: 'Task not found' })
+    if (result.rows.length === 0) {
+      return res.status(404).json({ message: 'Task not found' })
+    }
+
+    res.json(result.rows[0])
+  } catch (error) {
+    next(error)
   }
-
-  res.json(task)
 }
 
-export const updateTask = (req, res) => {
-  const task = tasks.find(task => task.id === Number(req.params.id))
+export const updateTask = async (req, res, next) => {
+  try {
+    const { title, completed } = req.body
 
-  if (!task) {
-    return res.status(404).json({ message: 'Task not found' })
+    const result = await pool.query(
+      `UPDATE tasks
+       SET title = $1, completed = $2
+       WHERE id = $3
+       RETURNING *`,
+      [title, completed, req.params.id]
+    )
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ message: 'Task not found' })
+    }
+
+    res.json(result.rows[0])
+  } catch (error) {
+    next(error)
   }
-
-  task.title = req.body.title
-  task.completed = req.body.completed
-
-  res.json(task)
 }
 
-export const deleteTask = (req, res) => {
-  const index = tasks.findIndex(task => task.id === Number(req.params.id))
+export const deleteTask = async (req, res, next) => {
+  try {
+    const result = await pool.query('DELETE FROM tasks WHERE id = $1 RETURNING *', [req.params.id])
 
-  if (index === -1) {
-    return res.status(404).json({ message: 'Task not found' })
+    if (result.rows.length === 0) {
+      return res.status(404).json({ message: 'Task not found' })
+    }
+
+    res.status(204).send()
+  } catch (error) {
+    next(error)
   }
-
-  tasks.splice(index, 1)
-
-  res.status(204).send()
 }
